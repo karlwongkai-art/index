@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fais un vœu ✨</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d1117;
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    transition: background 1.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #star-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle var(--tw-dur, 3s) var(--tw-delay, 0s) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle {
+    0%   { opacity: var(--tw-min, 0.1); transform: scale(1); }
+    100% { opacity: var(--tw-max, 0.9); transform: scale(1.4); }
+  }
+
+  #ui {
+    position: fixed;
+    top: 1.2rem;
+    left: 0; right: 0;
+    text-align: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #ui h1 {
+    font-weight: 300;
+    font-size: clamp(1.3rem, 5vw, 2.2rem);
+    color: #ffe4e1;
+    letter-spacing: 0.02em;
+  }
+  #ui .counter {
+    color: #ffb6c1;
+    font-size: clamp(1rem, 3.5vw, 1.3rem);
+    margin-top: 6px;
+    opacity: 0.85;
+  }
+
+  #cake-center {
+    position: fixed;
+    bottom: 6vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: none;
+    transform-origin: bottom center;
+  }
+  @keyframes cakeShake {
+    0%   { transform: translateX(-50%) rotate(0deg); }
+    20%  { transform: translateX(calc(-50% - 4px)) rotate(-1.2deg); }
+    40%  { transform: translateX(calc(-50% + 4px)) rotate(1.2deg); }
+    60%  { transform: translateX(calc(-50% - 2px)) rotate(-0.6deg); }
+    80%  { transform: translateX(calc(-50% + 2px)) rotate(0.6deg); }
+    100% { transform: translateX(-50%) rotate(0deg); }
+  }
+  #cake-center.shake { animation: cakeShake 0.38s ease-out forwards; }
+
+  .cake-layer { border-radius: 12px; margin: 0 auto; position: relative; }
+  .layer-bottom {
+    width: clamp(160px, 40vw, 260px);
+    height: clamp(40px, 8vw, 64px);
+    background: #e8a0bf;
+    border-bottom: 4px solid #c97ba8;
+  }
+  .layer-bottom::before {
+    content:''; position:absolute; top:0; left:0; right:0;
+    height:13px; background:#f4c6d8; border-radius:12px 12px 0 0;
+  }
+  .layer-mid {
+    width: clamp(120px, 30vw, 200px);
+    height: clamp(32px, 6.5vw, 52px);
+    background: #b8a9e8;
+    border-bottom: 4px solid #9882d6;
+    margin-top: -4px;
+  }
+  .layer-mid::before {
+    content:''; position:absolute; top:0; left:0; right:0;
+    height:11px; background:#d0c4f4; border-radius:12px 12px 0 0;
+  }
+  .layer-top {
+    width: clamp(80px, 20vw, 140px);
+    height: clamp(28px, 5.5vw, 44px);
+    background: #9fd8b8;
+    border-bottom: 4px solid #6cbf97;
+    margin-top: -4px;
+  }
+  .layer-top::before {
+    content:''; position:absolute; top:0; left:0; right:0;
+    height:9px; background:#c2ecda; border-radius:12px 12px 0 0;
+  }
+  .deco-dots {
+    position:absolute; bottom:10px; left:0; right:0;
+    display:flex; justify-content:space-evenly; padding:0 12px;
+  }
+  .dot { width:6px; height:6px; border-radius:50%; opacity:0.7; }
+  .plate {
+    width: clamp(175px, 44vw, 280px);
+    height:16px; background:#d4b896;
+    border-radius:50%; margin:0 auto; border-bottom:3px solid #b8966e;
+  }
+
+  .candle-float {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    padding: 12px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .candle-float.visible { opacity: 1; }
+  .candle-float.out { pointer-events: none; }
+
+  @keyframes float {
+    0%   { transform: translateY(0px)   rotate(0deg); }
+    25%  { transform: translateY(-6px)  rotate(0.8deg); }
+    50%  { transform: translateY(-10px) rotate(-0.5deg); }
+    75%  { transform: translateY(-4px)  rotate(0.6deg); }
+    100% { transform: translateY(0px)   rotate(0deg); }
+  }
+
+  .c-body {
+    width: var(--c-w, 18px);
+    height: var(--c-h, 56px);
+    border-radius: 4px;
+    position: relative;
+    transition: background 0.4s, opacity 0.4s;
+  }
+  .c-body::after {
+    content:''; position:absolute; top:-6px; left:50%;
+    transform:translateX(-50%);
+    width:2px; height:7px; background:#888; border-radius:1px;
+  }
+
+  .c-flame {
+    width: var(--c-w, 18px);
+    height: calc(var(--c-w, 18px) * 1.65);
+    background: #ffa500;
+    border-radius: 50% 50% 20% 20% / 60% 60% 40% 40%;
+    margin-bottom: 2px;
+    animation: flicker 0.5s ease-in-out infinite alternate;
+    transition: opacity 0.3s, height 0.3s;
+    position: relative;
+    transform-origin: bottom center;
+  }
+  .c-flame::after {
+    content:''; position:absolute; bottom:4px; left:50%;
+    transform:translateX(-50%);
+    width: calc(var(--c-w, 18px) * 0.5);
+    height: calc(var(--c-w, 18px) * 0.94);
+    background:#fff176;
+    border-radius:50% 50% 20% 20% / 60% 60% 40% 40%;
+  }
+  @keyframes flicker {
+    0%   { transform: scaleX(1)    scaleY(1)    rotate(-1.5deg); }
+    100% { transform: scaleX(0.88) scaleY(1.12) rotate(1.5deg); opacity:0.82; }
+  }
+
+  .candle-float.boss { filter: drop-shadow(0 0 10px rgba(255, 100, 0, 0.7)); }
+  .candle-float.boss .c-flame {
+    width:  calc(var(--c-w, 18px) * 1.5);
+    height: calc(var(--c-w, 18px) * 2.8);
+    background: linear-gradient(to top, #ff4500, #ffa500, #ffdd00);
+    animation: flickerBoss 0.22s ease-in-out infinite alternate;
+    margin-left: calc(var(--c-w, 18px) * -0.25);
+  }
+  .candle-float.boss .c-flame::after {
+    width:  calc(var(--c-w, 18px) * 0.75);
+    height: calc(var(--c-w, 18px) * 1.6);
+    background: #fff9c4;
+  }
+  @keyframes flickerBoss {
+    0%   { transform: scaleX(0.82) scaleY(1.15) rotate(-4deg)  skewX(2deg); }
+    25%  { transform: scaleX(1.1)  scaleY(0.95) rotate(3deg)   skewX(-3deg); opacity:0.9; }
+    50%  { transform: scaleX(0.9)  scaleY(1.2)  rotate(-5deg)  skewX(1deg); }
+    75%  { transform: scaleX(1.05) scaleY(1.0)  rotate(4deg)   skewX(-2deg); opacity:0.75; }
+    100% { transform: scaleX(0.85) scaleY(1.18) rotate(-3deg)  skewX(3deg); }
+  }
+  .candle-float.boss .c-glow {
+    width:  calc(var(--c-w, 18px) * 3.5);
+    height: calc(var(--c-w, 18px) * 3.5);
+    background: radial-gradient(circle, rgba(255,120,0,0.55) 0%, transparent 70%);
+    top: -20px;
+    animation: glowBoss 0.4s ease-in-out infinite alternate;
+  }
+  @keyframes glowBoss {
+    0%   { opacity:0.7; transform:translateX(-50%) scale(1); }
+    100% { opacity:1;   transform:translateX(-50%) scale(1.35); }
+  }
+  .boss-label {
+    position: absolute;
+    top: -28px;
+    font-size: clamp(0.65rem, 2vw, 0.8rem);
+    font-weight: 700;
+    color: #ffdd00;
+    text-shadow: 0 0 8px rgba(255,160,0,0.9);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: labelPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes labelPulse {
+    0%   { opacity:0.7; transform:scale(0.95); }
+    100% { opacity:1;   transform:scale(1.05); }
+  }
+
+  .c-smoke {
+    width:6px; height:12px;
+    border-radius:50%;
+    background:rgba(200,200,200,0.45);
+    opacity:0;
+    margin-bottom:2px;
+  }
+  @keyframes smokeRise {
+    0%   { opacity:0.6; transform:translateY(0) scaleX(1); }
+    100% { opacity:0;   transform:translateY(-16px) scaleX(2.5); }
+  }
+  .candle-float.out .c-flame { opacity:0; height:0 !important; margin:0; }
+  .candle-float.out .c-body  { background:#444 !important; opacity:0.45; }
+  .candle-float.out .c-smoke { animation:smokeRise 1.5s ease-out forwards; }
+  .candle-float.out .boss-label { display:none; }
+
+  .c-glow {
+    position:absolute;
+    width: calc(var(--c-w, 18px) * 1.55);
+    height: calc(var(--c-w, 18px) * 1.55);
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,180,0,0.35) 0%, transparent 70%);
+    top:-8px; left:50%;
+    transform:translateX(-50%);
+    pointer-events:none;
+    animation:glowPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes glowPulse {
+    0%   { opacity:0.6; transform:translateX(-50%) scale(1); }
+    100% { opacity:1;   transform:translateX(-50%) scale(1.2); }
+  }
+  .candle-float.out .c-glow { display:none; }
+
+  #secret-message {
+    display:none;
+    position:fixed; inset:0;
+    align-items:center; justify-content:center;
+    z-index:50;
+    padding:1rem;
+  }
+  #secret-message.show {
+    display:flex;
+    animation:fadeUp 1s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .msg-card {
+    background:rgba(20,15,30,0.92);
+    border:1px solid rgba(255,255,255,0.12);
+    padding:clamp(24px,6vw,44px) clamp(20px,6vw,40px);
+    border-radius:24px;
+    text-align:center;
+    max-width:480px; width:100%;
+  }
+  .msg-card h2 {
+    font-size:clamp(1.4rem,5vw,2rem);
+    font-weight:400; color:#ff8fab; margin-bottom:16px;
+  }
+  .msg-card p {
+    color:#e8d5e8; line-height:1.8; margin-bottom:10px;
+    font-size:clamp(0.85rem,3.5vw,1rem);
+  }
+  .msg-emoji { font-size:2rem; margin-top:20px; }
+
+  #confetti-layer {
+    position:fixed; inset:0;
+    pointer-events:none; overflow:hidden; z-index:60;
+  }
+  .conf { position:absolute; animation:confFall linear forwards; }
+  @keyframes confFall {
+    0%   { transform:translateY(-20px) rotate(0deg);   opacity:1; }
+    100% { transform:translateY(110vh) rotate(540deg); opacity:0.1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="star-layer"></div>
+<div id="confetti-layer"></div>
+
+<div id="ui">
+  <h1>Souffle tes 21 bougies ✨</h1>
+  <div class="counter">Restantes : <span id="candles-left">21</span></div>
+</div>
+
+<div id="cake-center">
+  <div class="cake-layer layer-top" style="margin:0 auto;">
+    <div class="deco-dots">
+      <div class="dot" style="background:#6cbf97"></div>
+      <div class="dot" style="background:#9fd8b8"></div>
+      <div class="dot" style="background:#6cbf97"></div>
+    </div>
+  </div>
+  <div class="cake-layer layer-mid" style="margin:0 auto;">
+    <div class="deco-dots">
+      <div class="dot" style="background:#9882d6"></div>
+      <div class="dot" style="background:#b8a9e8"></div>
+      <div class="dot" style="background:#9882d6"></div>
+      <div class="dot" style="background:#b8a9e8"></div>
+      <div class="dot" style="background:#9882d6"></div>
+    </div>
+  </div>
+  <div class="cake-layer layer-bottom" style="margin:0 auto;">
+    <div class="deco-dots">
+      <div class="dot" style="background:#c97ba8"></div>
+      <div class="dot" style="background:#e8a0bf"></div>
+      <div class="dot" style="background:#c97ba8"></div>
+      <div class="dot" style="background:#e8a0bf"></div>
+      <div class="dot" style="background:#c97ba8"></div>
+      <div class="dot" style="background:#e8a0bf"></div>
+      <div class="dot" style="background:#c97ba8"></div>
+    </div>
+  </div>
+  <div class="plate"></div>
+</div>
+
+<div id="secret-message">
+  <div class="msg-card">
+    <h2>Joyeux 21 ans ANAIS ! 🎂</h2>
+    <p>Tu as éteint toutes les bougies, il est temps de célébrer !</p>
+    <p>Que cette 21ème année t'apporte autant de joie, de rires et de succès que tu en mérites.</p>
+    <p>T'es vraiment une personne magnifique et adorable malgré le fait que tu sois un peu folle, malgré cela c'est un trait chez toi que j'adore.</p>
+    <p>Je tenais à te le dire avant que tu revienne même si je te dit assez souvent par message que je te trouve jolie.</p>
+    <p>C'est un petit message en attendant que t'arrive mais j'espère que ça t'aura plu !</p>
+    <div class="msg-emoji">💖</div>
+  </div>
+</div>
+
+<script>
+const COLORS   = ['#ff69b4','#a78bfa','#34d399','#fb923c','#60a5fa','#f472b6','#fbbf24'];
+const leftSpan = document.getElementById('candles-left');
+const cakeEl   = document.getElementById('cake-center');
+let remaining  = 21;
+const TOTAL    = 21;
+
+(function spawnStars() {
+  const layer = document.getElementById('star-layer');
+  const count = Math.min(120, Math.floor(window.innerWidth * window.innerHeight / 6000));
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size  = 1 + Math.random() * 2.2;
+    const dur   = (2 + Math.random() * 4).toFixed(2);
+    const delay = (Math.random() * 5).toFixed(2);
+    const minO  = (0.05 + Math.random() * 0.15).toFixed(2);
+    const maxO  = (0.5  + Math.random() * 0.5).toFixed(2);
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;`
+      + `width:${size}px;height:${size}px;`
+      + `--tw-dur:${dur}s;--tw-delay:${delay}s;--tw-min:${minO};--tw-max:${maxO};`;
+    layer.appendChild(s);
+  }
+})();
+
+function updateBackground() {
+  const t = (TOTAL - remaining) / TOTAL;
+  const r = Math.round(13 * (1 - t));
+  const g = Math.round(17 * (1 - t));
+  const b = Math.round(Math.max(5, 23 * (1 - t)));
+  document.body.style.background = `rgb(${r},${g},${b})`;
+}
+
+function shakeCake() {
+  cakeEl.classList.remove('shake');
+  void cakeEl.offsetWidth;
+  cakeEl.classList.add('shake');
+  cakeEl.addEventListener('animationend', () => cakeEl.classList.remove('shake'), { once: true });
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function candleSize() {
+  const w = window.innerWidth;
+  if (w < 380) return { w: 14, h: 42 };
+  if (w < 600) return { w: 18, h: 52 };
+  if (w < 900) return { w: 20, h: 58 };
+  return             { w: 24, h: 64 };
+}
+
+function randomPos(cw) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const margin = cw + 24;
+  const cakeL = W/2 - 160, cakeR = W/2 + 160, cakeT = H * 0.55;
+  let x, y, n = 0;
+  do {
+    x = margin + Math.random() * (W - margin * 2);
+    y = 120    + Math.random() * (H - 200);
+    const inCake  = x > cakeL && x < cakeR && y > cakeT;
+    const inTitle = x > W/2 - 200 && x < W/2 + 200 && y < 140;
+    if (!inCake && !inTitle) break;
+  } while (++n < 40);
+  return { x, y };
+}
+
+function cakePos() {
+  const r = cakeEl.getBoundingClientRect();
+  return { x: r.left + r.width / 2 - 9, y: r.top - 58 };
+}
+
+function makeCandle(idx, pos, isBoss = false) {
+  const { w, h } = candleSize();
+  const el = document.createElement('div');
+  el.className = 'candle-float' + (isBoss ? ' boss' : '');
+  el.style.setProperty('--c-w', w + 'px');
+  el.style.setProperty('--c-h', h + 'px');
+
+  if (isBoss) {
+    const lbl = document.createElement('div');
+    lbl.className = 'boss-label';
+    lbl.textContent = '⭐ 21';
+    el.appendChild(lbl);
+  }
+
+  const glow  = document.createElement('div'); glow.className  = 'c-glow';
+  const flame = document.createElement('div'); flame.className = 'c-flame';
+  flame.appendChild(glow);
+  const smoke = document.createElement('div'); smoke.className = 'c-smoke';
+  const body  = document.createElement('div'); body.className  = 'c-body';
+  body.style.background = isBoss ? '#ff4500' : COLORS[idx % COLORS.length];
+
+  el.appendChild(flame);
+  el.appendChild(smoke);
+  el.appendChild(body);
+  el.style.left = pos.x + 'px';
+  el.style.top  = pos.y + 'px';
+  el.style.animation = `float ${isBoss ? '4.5' : (3 + Math.random() * 2).toFixed(2)}s `
+                      + `${(Math.random() * 2).toFixed(2)}s ease-in-out infinite`;
+
+  document.body.appendChild(el);
+
+  let touchActive = false;
+  let isTouchDevice = false;
+
+  function doExtinguish() {
+    if (el.classList.contains('out') || !el.classList.contains('visible')) return;
+    el.classList.add('out');
+    el.style.animation = 'none';
+    remaining--;
+    leftSpan.textContent = remaining;
+    updateBackground();
+    shakeCake();
+    if (remaining === 0) setTimeout(reveal, 900);
+    else                 setTimeout(showNextCandle, 350);
+  }
+
+  el.addEventListener('touchstart', (e) => {
+    isTouchDevice = true;
+    touchActive = true;
+    e.target._touchStartX = e.touches[0].clientX;
+    e.target._touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  el.addEventListener('touchend', (e) => {
+    if (!touchActive) return;
+    touchActive = false;
+    const t  = e.changedTouches[0];
+    const dx = Math.abs(t.clientX - (e.target._touchStartX ?? t.clientX));
+    const dy = Math.abs(t.clientY - (e.target._touchStartY ?? t.clientY));
+    if (dx < 12 && dy < 12) doExtinguish();
+  }, { passive: true });
+
+  el.addEventListener('click', () => {
+    if (isTouchDevice) return;
+    doExtinguish();
+  });
+
+  return el;
+}
+
+const allPos = [];
+for (let i = 0; i < 20; i++) allPos.push({ type: 'roam', idx: i });
+allPos.push({ type: 'cake' });
+
+const queue = shuffle(allPos.slice(0, 20));
+queue.push(allPos[20]);
+
+const candleEls = [];
+let nextToShow  = 0;
+const { w: cw } = candleSize();
+
+queue.forEach((item, i) => {
+  const isBoss = item.type === 'cake';
+  candleEls.push(makeCandle(i, isBoss ? cakePos() : randomPos(cw), isBoss));
+});
+
+function showNextCandle() {
+  if (nextToShow >= candleEls.length) return;
+  const el = candleEls[nextToShow++];
+  void el.offsetWidth;
+  el.classList.add('visible');
+}
+
+setTimeout(showNextCandle, 500);
+
+function reveal() {
+  candleEls.forEach(c => c.style.display = 'none');
+  cakeEl.style.display = 'none';
+  document.getElementById('star-layer').style.display = 'none';
+  document.body.style.background = '#0a0010';
+  document.getElementById('secret-message').classList.add('show');
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const layer = document.getElementById('confetti-layer');
+  for (let i = 0; i < 100; i++) {
+    const el   = document.createElement('div');
+    el.className = 'conf';
+    const size = 7 + Math.random() * 8;
+    el.style.cssText = `left:${Math.random()*100}%;top:${-10-Math.random()*20}px;`
+      + `background:${COLORS[i%COLORS.length]};width:${size}px;height:${size}px;`
+      + `border-radius:${Math.random()>.5?'50%':'3px'};`
+      + `animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()}s;`;
+    layer.appendChild(el);
+  }
+  setTimeout(() => layer.innerHTML = '', 6000);
+}
+</script>
+</body>
+</html>
