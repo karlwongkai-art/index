@@ -129,11 +129,16 @@
     opacity: 0;
     transition: opacity 0.45s ease;
     padding: 12px;
+    margin: -12px;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
+    pointer-events: none;
   }
-  .candle-float.visible { opacity: 1; }
+  .candle-float.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
   .candle-float.out { pointer-events: none; }
 
   @keyframes float {
@@ -365,6 +370,10 @@ const cakeEl   = document.getElementById('cake-center');
 let remaining  = 21;
 const TOTAL    = 21;
 
+// Flag global : dès qu'un touchstart est détecté quelque part, on sait qu'on est sur touch
+let isTouch = false;
+window.addEventListener('touchstart', () => { isTouch = true; }, { once: true, passive: true });
+
 (function spawnStars() {
   const layer = document.getElementById('star-layer');
   const count = Math.min(120, Math.floor(window.innerWidth * window.innerHeight / 6000));
@@ -466,8 +475,24 @@ function makeCandle(idx, pos, isBoss = false) {
 
   document.body.appendChild(el);
 
-  let touchActive = false;
-  let isTouchDevice = false;
+  let startX = 0, startY = 0;
+
+  el.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  el.addEventListener('touchend', (e) => {
+    const dx = Math.abs(e.changedTouches[0].clientX - startX);
+    const dy = Math.abs(e.changedTouches[0].clientY - startY);
+    if (dx < 12 && dy < 12) doExtinguish();
+  }, { passive: true });
+
+  el.addEventListener('click', () => {
+    // Le flag global isTouch bloque le ghost click généré ~300ms après touchend
+    if (isTouch) return;
+    doExtinguish();
+  });
 
   function doExtinguish() {
     if (el.classList.contains('out') || !el.classList.contains('visible')) return;
@@ -480,27 +505,6 @@ function makeCandle(idx, pos, isBoss = false) {
     if (remaining === 0) setTimeout(reveal, 900);
     else                 setTimeout(showNextCandle, 350);
   }
-
-  el.addEventListener('touchstart', (e) => {
-    isTouchDevice = true;
-    touchActive = true;
-    e.target._touchStartX = e.touches[0].clientX;
-    e.target._touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  el.addEventListener('touchend', (e) => {
-    if (!touchActive) return;
-    touchActive = false;
-    const t  = e.changedTouches[0];
-    const dx = Math.abs(t.clientX - (e.target._touchStartX ?? t.clientX));
-    const dy = Math.abs(t.clientY - (e.target._touchStartY ?? t.clientY));
-    if (dx < 12 && dy < 12) doExtinguish();
-  }, { passive: true });
-
-  el.addEventListener('click', () => {
-    if (isTouchDevice) return;
-    doExtinguish();
-  });
 
   return el;
 }
